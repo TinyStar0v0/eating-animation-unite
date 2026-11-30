@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[52,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/Theoness1/EatingAnimation/issues"
+
+[[mods]]
+modId = "eatinganimationid"
+version = "${version}"
+displayName = "Eating Animation Unite"
+logoFile = "assets/eatinganimationid/eatinganimationicon.png"
+authors = "theone_ss, spusik_, PinkGoosik, DoctorNight1"
+description = '''Sprite animation when eating or drinking. Forge 1.21.1 build of the multi-loader port.'''
+
+[[dependencies.eatinganimationid]]
+modId = "forge"
+mandatory = true
+versionRange = "[52,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.eatinganimationid]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.21,1.21.4)"
+ordering = "NONE"
+side = "CLIENT"

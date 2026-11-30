@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "eatinganimationid",
+  "version": "${version}",
+  "name": "Eating Animation Unite",
+  "description": "Sprite animations for edible and drinkable items, on Fabric and NeoForge.",
+  "authors": [
+    "theone_ss",
+    "spusik_",
+    "PinkGoosik",
+    "DoctorNight1",
+    "Fring-BS (fork reference)",
+    "port: <your name>"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Theoness1/EatingAnimation",
+    "sources": "https://github.com/Theoness1/EatingAnimation"
+  },
+  "license": "MIT",
+  "icon": "assets/eatinganimationid/eatinganimationicon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.eatinganimation.fabric.EatingAnimationFabric"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": ">=1.21 <1.21.4",
+    "java": ">=21"
+  }
+}

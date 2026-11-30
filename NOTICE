@@ -1,0 +1,16 @@
+Eating Animation — universal / continuous version lines
+Copyright (c) 2024 theone_ss and contributors
+
+This project is a port and repackaging of Eating Animation:
+  https://github.com/Theoness1/EatingAnimation
+  baseline commit 8dc8b78b2d7a73fa1895ca1d6bdb0c10eea5aca3
+
+Original authors (upstream):
+  theone_ss, spusik_, PinkGoosik, DoctorNight1
+
+Reference for the 1.21.4+ data-driven asset layout:
+  Fring-BS/Eating Animation Fork (MIT)
+  https://github.com/Fring-BS/Eating-Animation-Fork
+
+All code and assets in this repository remain under the MIT License,
+see LICENSE. Every frame model and texture is taken from upstream unchanged.

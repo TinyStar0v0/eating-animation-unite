@@ -1,0 +1,19 @@
+.gradle/
+build/
+run/
+logs/
+*.class
+.idea/
+*.iml
+
+# 生成物：1.21.4+ 资源由 tools/gen_item_definitions.py 从 out/1.21.1/resources 生成，不入库
+out/1.21.4/
+out/javac-common/
+out/nfjar/
+out/nfsrc/
+out/mergetest/
+out/*.py
+
+# 构建产物走 Releases，不入库
+dist/
+release/mods/

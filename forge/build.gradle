@@ -1,0 +1,73 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.24'
+}
+
+version = '2.0.0+1.21.1'
+group = 'dev.eatinganimation'
+
+base {
+    archivesName = 'EatingAnimation-Unite'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.21.1'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                eatinganimationid {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.minecraftforge.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.21.1-52.1.21'
+}
+
+sourceSets {
+    main {
+        java.srcDir file('../common/src/main/java')
+        resources.srcDir file('../out/1.21.1/resources')
+    }
+}
+
+// Forge 侧没有接内置资源包注册 API，直接把兼容包资源并进主资源树。
+// 兼容包只含第三方模组命名空间（farmersdelight / create / botania ...），与主资源不冲突。
+def compatAssets = tasks.register('compatAssets', Copy) {
+    into layout.buildDirectory.dir('generated/compat-resources')
+    from('../out/1.21.1/resources/resourcepacks/supporteatinganimation/assets') {
+        into 'assets'   // 必须是 assets/<ns>/...，否则会落到 jar 根目录
+    }
+}
+sourceSets.main.resources.srcDir compatAssets
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand version: project.version
+    }
+}
+
+// Forge 1.21+ 运行时使用官方名（不再用 SRG），不需要 reobf。
+// 不关掉的话 FG6 仍会把类改写成 f_xxxxxx_ 形式，进游戏就 NoSuchFieldError。
+tasks.matching { it.name == 'reobfJar' }.configureEach { enabled = false }
