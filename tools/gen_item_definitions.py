@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""生成 1.21.4+ 的物品模型定义（items/*.json）。
+"""Generate 1.21.4+ item model definitions (items/*.json).
 
-输入：1.21.3 及以前的资源根（assets/<ns>/models/item/*.json，含 overrides 谓词）。
-输出：同一棵资源树，但
-  - 每个含 eat/drink 谓词的物品，生成 assets/<ns>/items/<item>.json
-  - 原 models/item/<item>.json 去掉 overrides（1.21.4 起该字段已移除）
-  - 其余文件（贴图、逐帧模型、lang）原样复制
+Input: a pre-1.21.4 resource root (assets/<ns>/models/item/*.json with override predicates).
+Output: the same tree, except that
+  - every item carrying eat/drink predicates gets assets/<ns>/items/<item>.json
+  - the original models/item/<item>.json loses its overrides (the field was removed in 1.21.4)
+  - everything else (textures, frame models, lang) is copied untouched
 
-映射规则（对上游谓词语义的一一对应）：
+Mapping rules, one-to-one with the upstream predicate semantics:
   predicate.eating / drinking == 1        -> minecraft:condition / minecraft:using_item
   predicate.eat / drink = 0.35/0.70/0.90  -> minecraft:range_dispatch / minecraft:use_duration
-  上游 eat = (maxUseTime - useTimeLeft) / 30.0 -> scale = 1/30，threshold 原样保留
+  upstream eat = (maxUseTime - useTimeLeft) / 30.0 -> scale = 1/30, thresholds unchanged
 
-用法：
+Usage:
   python tools/gen_item_definitions.py --src <upstream resources> --dst <out dir>
 """
 
@@ -26,9 +26,9 @@ from pathlib import Path
 
 NUMERIC_KEYS = ("eat", "drink")
 BOOLEAN_KEYS = ("eating", "drinking")
-SCALE = 1.0 / 30.0  # 与上游 (maxUseTime - useTimeLeft) / 30.0 对齐
+SCALE = 1.0 / 30.0  # matches upstream (maxUseTime - useTimeLeft) / 30.0
 
-# 药水液体颜色：1.21.4+ 用 tint source 表达，-13083194 是原版药水的默认色
+# Potion liquid colour: 1.21.4+ expresses it as a tint source; this is vanilla's default
 POTION_DEFAULT_COLOR = -13083194
 
 
@@ -39,7 +39,7 @@ def to_model_ref(ns: str, path: str) -> dict:
 
 
 def split_predicate(pred: dict) -> tuple[float, dict] | None:
-    """拆出数值谓词与布尔谓词；不是本模组关心的一律返回 None。"""
+    """Split into the numeric and boolean predicates; anything else returns None."""
     numeric = None
     boolean = {}
     for k, v in pred.items():
@@ -48,14 +48,14 @@ def split_predicate(pred: dict) -> tuple[float, dict] | None:
         elif k in BOOLEAN_KEYS:
             boolean[k] = v
         else:
-            return None  # 混入其它谓词（如 custom_model_data）的不动
+            return None  # mixed with other predicates (custom_model_data etc.): leave alone
     if numeric is None:
         return None
     return numeric, boolean
 
 
 def build_definition(ns: str, item: str, entries: list[tuple[float, str]], tinted: bool) -> dict:
-    """生成 items/<item>.json 的内容。"""
+    """Build the contents of items/<item>.json."""
     base_ref = {"type": "minecraft:model", "model": f"{ns}:item/{item}"}
 
     def frame(model_path: str) -> dict:
@@ -98,7 +98,7 @@ def process_tree(src_root: Path, dst_root: Path) -> dict:
         try:
             data = json.loads(model_file.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            print(f"[warn] 跳过无法解析的模型 {model_file}: {exc}", file=sys.stderr)
+            print(f"[warn] skipping unparsable model {model_file}: {exc}", file=sys.stderr)
             continue
 
         overrides = data.get("overrides")
@@ -122,12 +122,12 @@ def process_tree(src_root: Path, dst_root: Path) -> dict:
 
         tinted = "potion" in item or any("potion_overlay" in m for _, m in entries)
 
-        # 1) 原模型去掉 overrides，成为纯模型
+        # 1) strip overrides from the original model, leaving a plain model
         base_model = {k: v for k, v in data.items() if k != "overrides"}
         model_file.write_text(json.dumps(base_model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         stats["rewritten_models"] += 1
 
-        # 2) 生成物品模型定义
+        # 2) emit the item model definition
         definition = build_definition(ns, item, entries, tinted)
         items_dir = dst_root / "assets" / ns / "items"
         items_dir.mkdir(parents=True, exist_ok=True)
@@ -136,26 +136,26 @@ def process_tree(src_root: Path, dst_root: Path) -> dict:
         )
         stats["definitions"] += 1
         if tinted:
-            print(f"[tint] {ns}:{item} 加上药水着色")
+            print(f"[tint] {ns}:{item} gets a potion tint source")
 
     return stats
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", required=True, help="1.21.3 资源根（含 assets/）")
-    ap.add_argument("--dst", required=True, help="输出目录（会被清空）")
+    ap.add_argument("--src", required=True, help="pre-1.21.4 resource root (contains assets/)")
+    ap.add_argument("--dst", required=True, help="output directory (will be cleared)")
     args = ap.parse_args()
 
     src, dst = Path(args.src), Path(args.dst)
     if not (src / "assets").is_dir():
-        print(f"[error] {src} 下没有 assets/", file=sys.stderr)
+        print(f"[error] no assets/ under {src}", file=sys.stderr)
         return 2
 
     stats = process_tree(src, dst)
     print(
-        f"完成：定义 {stats['definitions']} 个，改写模型 {stats['rewritten_models']} 个，"
-        f"原样复制 {stats['copied']} 个，跳过混合谓词 {stats['skipped_mixed']} 个"
+        f"done: {stats['definitions']} definitions, {stats['rewritten_models']} models rewritten, "
+        f"{stats['copied']} copied, {stats['skipped_mixed']} skipped (mixed predicates)"
     )
     return 0
 

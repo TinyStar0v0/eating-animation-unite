@@ -1,5 +1,5 @@
-﻿# check-env.ps1 —— 构建前自检：JDK 21、git、Gradle 缓存、三个 Maven 源连通性
-# 用法： powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1
+# check-env.ps1 - preflight: JDK 21, git, Gradle cache, and the three Maven endpoints
+# Usage: powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1
 
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
@@ -9,7 +9,7 @@ function Ok($m)   { Write-Host "  [OK]   $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "  [WARN] $m" -ForegroundColor Yellow }
 function Bad($m)  { Write-Host "  [FAIL] $m" -ForegroundColor Red }
 
-Write-Section "系统"
+Write-Section "System"
 Write-Host "  $([System.Environment]::OSVersion.VersionString)"
 Write-Host "  PowerShell $($PSVersionTable.PSVersion)"
 Write-Host "  python : $((Get-Command python -ErrorAction SilentlyContinue).Source)"
@@ -18,25 +18,19 @@ Write-Section "JAVA_HOME"
 if ($env:JAVA_HOME) {
     $javac = Join-Path $env:JAVA_HOME 'bin\javac.exe'
     if (Test-Path $javac) { Ok "JAVA_HOME = $env:JAVA_HOME" }
-    else { Bad "JAVA_HOME 指向的目录里没有 bin\javac.exe：$env:JAVA_HOME（Gradle 会直接报 invalid directory）" }
+    else { Bad "no bin\javac.exe under JAVA_HOME: $env:JAVA_HOME (Gradle will report an invalid directory)" }
 } else {
-    Warn "JAVA_HOME 未设置"
+    Warn "JAVA_HOME is not set"
 }
 
 if (Get-Command java -ErrorAction SilentlyContinue) {
     $line = (& java -version 2>&1 | Select-Object -First 1)
-    Write-Host "  PATH 上的 java：$line"
+    Write-Host "  java on PATH: $line"
 } else {
-    Bad "PATH 上找不到 java"
+    Bad "no java on PATH"
 }
 
-Write-Section "可用的 JDK 21 候选"
-$candidates = @()
-$candidates += $env:JAVA_HOME
-$candidates += (Get-ChildItem 'D:\zulu21*', 'C:\Program Files\Java\jdk-21*',
-    'C:\Program Files\Eclipse Adoptium\jdk-21*', "$env:USERPROFILE\.gradle\jdks\*" `
-    -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
-
+Write-Section "JDK 21 candidates"
 function Resolve-Jdk($path) {
     if (-not $path -or -not (Test-Path $path) -or -not (Test-Path $path -PathType Container)) { return $null }
     if (Test-Path (Join-Path $path 'bin\javac.exe')) { return $path }
@@ -46,6 +40,12 @@ function Resolve-Jdk($path) {
     return $null
 }
 
+$candidates = @()
+if ($env:JAVA_HOME) { $candidates += $env:JAVA_HOME }
+$candidates += (Get-ChildItem 'D:\zulu21*', 'C:\Program Files\Java\jdk-21*',
+    'C:\Program Files\Eclipse Adoptium\jdk-21*', "$env:USERPROFILE\.gradle\jdks\*" `
+    -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+
 $found = @()
 foreach ($c in $candidates) {
     if (-not $c) { continue }
@@ -54,29 +54,29 @@ foreach ($c in $candidates) {
     $v = (& (Join-Path $jdkRoot 'bin\javac.exe') -version 2>&1)
     if ("$v" -match '21\.') { $found += $jdkRoot; Ok "$jdkRoot  ($v)" }
 }
-if ($found.Count -eq 0) { Bad "没找到带 javac 的 JDK 21。装一个：https://adoptium.net/temurin/releases/?version=21" }
-elseif ($found.Count -gt 1) { Write-Host "  （多个候选时，build.ps1 取第一个）" }
+if ($found.Count -eq 0) { Bad "no JDK 21 with javac found. Install one: https://adoptium.net/temurin/releases/?version=21" }
+elseif ($found.Count -gt 1) { Write-Host "  (build.ps1 picks the first one)" }
 
 Write-Section "git"
-if (Get-Command git -ErrorAction SilentlyContinue) { Ok (& git --version) } else { Bad "找不到 git" }
+if (Get-Command git -ErrorAction SilentlyContinue) { Ok (& git --version) } else { Bad "git not found" }
 
-Write-Section "Gradle 缓存"
+Write-Section "Gradle cache"
 $dists = "$env:USERPROFILE\.gradle\wrapper\dists"
 if (Test-Path $dists) {
     $have = Get-ChildItem $dists -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }
-    Ok "已缓存：$($have -join ', ')"
-} else { Warn "没有 wrapper 缓存，首次构建要下 Gradle 8.6（约 130 MB）" }
+    Ok "cached: $($have -join ', ')"
+} else { Warn "no wrapper cache; the first build downloads a Gradle distribution" }
 
-Write-Section "网络（构建要用的三个源）"
-foreach ($h in @('maven.fabricmc.net', 'maven.neoforged.net', 'services.gradle.org')) {
+Write-Section "Network (the three Maven endpoints)"
+foreach ($h in @('maven.fabricmc.net', 'maven.neoforged.net', 'maven.minecraftforge.net')) {
     $ok = Test-NetConnection -ComputerName $h -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue
-    if ($ok) { Ok "$h : 443 可达" } else { Bad "$h : 443 连不上（构建会卡在依赖下载）" }
+    if ($ok) { Ok "$h : 443 reachable" } else { Bad "$h : 443 unreachable (the matching module cannot build)" }
 }
 
-Write-Section "结论"
+Write-Section "Verdict"
 if ($found.Count -gt 0) {
-    Write-Host "  可以直接跑： powershell -ExecutionPolicy Bypass -File scripts\build.ps1" -ForegroundColor Green
-    Write-Host "  build.ps1 会自动用：$($found[0])"
+    Write-Host "  ready: powershell -ExecutionPolicy Bypass -File scripts\build.ps1" -ForegroundColor Green
+    Write-Host "  build.ps1 will use: $($found[0])"
 } else {
-    Write-Host "  先解决 JDK 21，再跑 build.ps1" -ForegroundColor Yellow
+    Write-Host "  fix JDK 21 first, then run build.ps1" -ForegroundColor Yellow
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""校验生成结果：模型引用是否存在、阈值是否升序、旧的 overrides 是否清干净。
+"""Validate generated assets: model references resolve, thresholds ascend, overrides are gone.
 
-用法：python tools/validate_assets.py --root out/1.21.4/resources
+Usage: python tools/validate_assets.py --root out/1.21.4/resources
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def walk(node, out: list[str]) -> None:
         if node_type in MODEL_TYPES and isinstance(node.get("model"), str):
             out.append(node["model"])
         for key in ("on_true", "on_false", "fallback", "model"):
-            if key in node and isinstance(node[key], (dict,)):
+            if key in node and isinstance(node[key], dict):
                 walk(node[key], out)
         for entry in node.get("entries", []) or []:
             walk(entry.get("model"), out)
@@ -65,9 +65,9 @@ def main() -> int:
         for ref in found:
             target = resolve(root, ref)
             if target is not None and not target.exists():
-                errors.append(f"{definition_file.relative_to(root)}: 引用了不存在的模型 {ref}")
+                errors.append(f"{definition_file.relative_to(root)}: references missing model {ref}")
 
-        # 阈值必须升序，否则 range_dispatch 选不中后面的档
+        # thresholds must ascend, otherwise range_dispatch never reaches the later entries
         stack = [data.get("model")]
         while stack:
             node = stack.pop()
@@ -75,7 +75,7 @@ def main() -> int:
                 if node.get("type") == "minecraft:range_dispatch":
                     thresholds = [e.get("threshold") for e in node.get("entries", [])]
                     if thresholds != sorted(thresholds):
-                        errors.append(f"{definition_file.relative_to(root)}: 阈值未按升序排列 {thresholds}")
+                        errors.append(f"{definition_file.relative_to(root)}: thresholds not ascending {thresholds}")
                 for key in ("on_true", "on_false", "fallback", "model"):
                     if isinstance(node.get(key), dict):
                         stack.append(node[key])
@@ -86,15 +86,15 @@ def main() -> int:
         if '"overrides"' in p.read_text(encoding="utf-8")
     ]
     for path in leftovers:
-        errors.append(f"{path.relative_to(root)}: 仍残留 overrides 字段（1.21.4+ 会报未知字段）")
+        errors.append(f"{path.relative_to(root)}: still has an overrides field (unknown field on 1.21.4+)")
 
-    print(f"定义文件 {definitions} 个，模型引用 {refs} 处，残留 overrides {len(leftovers)} 个")
+    print(f"{definitions} definition files, {refs} model references, {len(leftovers)} leftover overrides")
     if errors:
-        print(f"\n发现 {len(errors)} 个问题：", file=sys.stderr)
+        print(f"\n{len(errors)} problem(s) found:", file=sys.stderr)
         for err in errors[:40]:
             print("  - " + err, file=sys.stderr)
         return 1
-    print("校验通过")
+    print("validation passed")
     return 0
 
 

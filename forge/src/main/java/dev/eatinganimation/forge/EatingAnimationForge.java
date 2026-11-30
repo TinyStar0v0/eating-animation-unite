@@ -7,10 +7,11 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
 /**
- * 1.21.1 / Forge（LexForge 52.x）入口。
+ * Forge 1.21.1 (LexForge 52.x) entrypoint.
  *
- * 客户端代码全部关在 dev.eatinganimation.forge.client 包里，服务端启动时不会加载到
- * 任何 net.minecraft.client.* 类型——@Mod 类本身只做一次事件总线的注册。
+ * All client code lives in dev.eatinganimation.forge.client and is only touched after the
+ * dist check, so a dedicated server never resolves any net.minecraft.client.* type. The
+ * @Mod class itself only registers one event listener.
  */
 @Mod(EatingAnimationForge.MODID)
 public final class EatingAnimationForge {

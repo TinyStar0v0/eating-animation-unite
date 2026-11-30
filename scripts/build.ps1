@@ -1,14 +1,14 @@
-﻿# build.ps1 —— 一键构建 1.21.1 线的 universal jar（Fabric + NeoForge 合包）
+# build.ps1 - one-shot build of the 1.21.1 line: three loaders, merged into a single jar
 #
-# 用法：
+# Usage:
 #   powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Only fabric
 #   powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Retry 2
 #
-# 做的事：
-#   1. 找一个真正的 JDK 21（本机 JAVA_HOME 是坏的，指向 java.exe 而不是 JDK 根目录）
-#   2. 分别跑 fabric、neoforge 的 gradlew build，日志落到 logs\
-#   3. 用 tools\merge_jars.py 合成 dist\EatingAnimation-<ver>-universal.jar
+# Steps:
+#   1. locate a real JDK 21 (a JAVA_HOME pointing at java.exe will break Gradle)
+#   2. build fabric, neoforge and forge with their own wrappers, logs into logs\
+#   3. merge the results with tools\merge_jars.py into dist\
 
 param(
     [ValidateSet('all', 'fabric', 'neoforge', 'forge')]
@@ -24,14 +24,9 @@ $logs = Join-Path $root 'logs'
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 
 function Section($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
-function Fail($m) { Write-Host "`n[失败] $m" -ForegroundColor Red; exit 1 }
+function Fail($m) { Write-Host "`n[FAIL] $m" -ForegroundColor Red; exit 1 }
 
-Section "查找 JDK 21"
-$candidates = @($env:JAVA_HOME) + @(
-    Get-ChildItem 'D:\zulu21*', 'C:\Program Files\Java\jdk-21*',
-    'C:\Program Files\Eclipse Adoptium\jdk-21*', "$env:USERPROFILE\.gradle\jdks\*" `
-        -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
-
+Section "Locating JDK 21"
 function Resolve-Jdk($path) {
     if (-not $path -or -not (Test-Path $path) -or -not (Test-Path $path -PathType Container)) { return $null }
     if (Test-Path (Join-Path $path 'bin\javac.exe')) { return $path }
@@ -41,6 +36,11 @@ function Resolve-Jdk($path) {
     return $null
 }
 
+$candidates = @($env:JAVA_HOME) + @(
+    Get-ChildItem 'D:\zulu21*', 'C:\Program Files\Java\jdk-21*',
+    'C:\Program Files\Eclipse Adoptium\jdk-21*', "$env:USERPROFILE\.gradle\jdks\*" `
+        -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+
 $jdk = $null
 foreach ($c in $candidates) {
     if (-not $c) { continue }
@@ -49,7 +49,7 @@ foreach ($c in $candidates) {
     $v = (& (Join-Path $jdkRoot 'bin\javac.exe') -version 2>&1)
     if ("$v" -match '21\.') { $jdk = $jdkRoot; break }
 }
-if (-not $jdk) { Fail "找不到 JDK 21（要有 bin\javac.exe）。先跑 scripts\check-env.ps1 看缺什么。" }
+if (-not $jdk) { Fail "no JDK 21 with javac found. Run scripts\check-env.ps1 to see what is missing." }
 
 $env:JAVA_HOME = $jdk
 $env:PATH = "$jdk\bin;$env:PATH"
@@ -61,16 +61,16 @@ function Invoke-Build($name) {
     $attempt = 0
     while ($attempt -le $Retry) {
         $attempt++
-        Section "$name 构建（第 $attempt 次）"
+        Section "$name build (attempt $attempt)"
         Push-Location $dir
         $out = & .\gradlew.bat build --stacktrace --no-daemon 2>&1
         $out | Tee-Object -FilePath $log | Out-Null
         $code = $LASTEXITCODE
         Pop-Location
-        if ($code -eq 0) { Write-Host "  $name 构建成功" -ForegroundColor Green; return $true }
-        Write-Host "  $name 构建失败（exit $code），日志：$log" -ForegroundColor Yellow
+        if ($code -eq 0) { Write-Host "  $name built" -ForegroundColor Green; return $true }
+        Write-Host "  $name failed (exit $code), log: $log" -ForegroundColor Yellow
         if ($attempt -gt $Retry) { return $false }
-        Write-Host "  10 秒后重试（网络抖动很常见）..." -ForegroundColor Yellow
+        Write-Host "  retrying in 10s (flaky networks are common)..." -ForegroundColor Yellow
         Start-Sleep -Seconds 10
     }
     return $false
@@ -82,16 +82,16 @@ if ($Only -eq 'all' -or $Only -eq 'neoforge') { if (Invoke-Build 'neoforge') { $
 if ($Only -eq 'all' -or $Only -eq 'forge')    { if (Invoke-Build 'forge')    { $ok += 'forge' } }
 
 if ($ok.Count -eq 0) {
-    Fail "两个都没构建成功。先看 logs\ 里第一处 error，多半是插件/依赖版本号，见 docs\BUILD.md 的对照表。"
+    Fail "nothing built. Check the first 'error' line in logs\, and the table in docs\BUILD.md."
 }
 
 if ($NoMerge -or $ok.Count -lt 2) {
-    Section "跳过合并"
-    Write-Host "  已构建：$($ok -join ', ')"
+    Section "Merge skipped"
+    Write-Host "  built: $($ok -join ', ')"
     exit 0
 }
 
-Section "合并成 universal jar"
+Section "Merging into a universal jar"
 function Find-Jar($module) {
     $libs = Join-Path $root "$module\build\libs"
     Get-ChildItem $libs -Filter '*.jar' -File -ErrorAction SilentlyContinue |
@@ -102,15 +102,15 @@ function Find-Jar($module) {
 $fj = Find-Jar 'fabric'
 $nj = Find-Jar 'neoforge'
 $gj = Find-Jar 'forge'
-if (-not $fj -or -not $nj) { Fail "找不到构建产物：fabric=$($fj.FullName) neoforge=$($nj.FullName)" }
+if (-not $fj -or -not $nj) { Fail "build output missing: fabric=$($fj.FullName) neoforge=$($nj.FullName)" }
 
 $outJar = Join-Path $root "dist\EatingAnimation-Unite-$version-universal.jar"
 $mergeArgs = @('--fabric', $fj.FullName, '--neoforge', $nj.FullName, '--out', $outJar, '--version', $version)
 if ($gj) { $mergeArgs += @('--forge', $gj.FullName) }
 & python (Join-Path $root 'tools\merge_jars.py') @mergeArgs
 
-if ($LASTEXITCODE -ne 0) { Fail "合并失败，见上面输出" }
+if ($LASTEXITCODE -ne 0) { Fail "merge failed, see output above" }
 
-Section "完成"
-Write-Host "  产物：$outJar" -ForegroundColor Green
-Write-Host "  下一步：把 jar 放进 mods\，进游戏吃个苹果，看快捷栏有没有三帧。" -ForegroundColor Green
+Section "Done"
+Write-Host "  artifact: $outJar" -ForegroundColor Green
+Write-Host "  next: drop it into mods\, launch, eat an apple, watch the hotbar." -ForegroundColor Green

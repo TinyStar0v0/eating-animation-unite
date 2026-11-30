@@ -1,46 +1,57 @@
-# 立项卡：Eating Animation 多加载器 / 连续版本线
+# Project card: Eating Animation Unite
 
-- 上游：`Theoness1/EatingAnimation` @ `8dc8b78b2d7a73fa1895ca1d6bdb0c10eea5aca3`
-- 许可证：代码 + 素材均 MIT（`LICENSE` 头部：Copyright 2024 theone_ss）
-- 体量：4 个 Java 文件、1 个 mixin、939 个逐帧模型、957 张纹理
-- 目标：1.21.1 起连续，一个 jar 同时支持 Fabric 与 NeoForge
+- Upstream: `Theoness1/EatingAnimation` @ `8dc8b78b2d7a73fa1895ca1d6bdb0c10eea5aca3`
+- License: MIT for code and assets (`LICENSE`, header: Copyright 2024 theone_ss)
+- Size: 4 Java files upstream, 1 mixin, 939 frame models, 957 textures
+- Goal: continuous support from 1.21.1 onward, one jar per version line covering
+  Fabric + NeoForge + Forge
 
-## 为什么做“没人做的格子”
+## Why this niche
 
-按元数据核过的覆盖率：
+Coverage as of late 2026, checked against project metadata rather than store tags:
 
-| MC | Fabric | NeoForge |
-|---|---|---|
-| 1.21 / 1.21.1 | 上游 1.9.72 | Matyrobbrt 6.0.1（`minecraft [1.21.0,1.22)`） |
-| 1.21.3 | 上游 1.9.73 | 同上（名义覆盖，未标） |
-| 1.21.4 – 26.3 | Fring-BS fork | Fring-BS fork |
+| MC | Fabric | NeoForge | Forge |
+|---|---|---|---|
+| 1.21 / 1.21.1 | upstream 1.9.72 | Matyrobbrt 6.0.1 (`minecraft [1.21.0,1.22)`) | — |
+| 1.21.3 | upstream 1.9.73 | same, nominally | — |
+| 1.21.4 – 26.3 | Fring-BS fork | Fring-BS fork | — |
 
-单看版本，只剩 Forge 1.21+ 没人做——但那个平台在萎缩，不值得投入。
-真正的空白是**组合**：三个人各做一个加载器 / 一段版本，用户要挑 jar、挑加载器、挑版本，
-选错就崩。本项目把“同一条版本线内不再区分加载器”作为差异化。
+By version alone only Forge 1.21+ is empty — and that platform is shrinking, so it would not
+justify a project on its own. The actual gap is the **combination**: three projects, each
+covering one loader or one slice of versions, and users picking the wrong jar crash-land.
 
-## 三个决策
+Two things make this worth building:
 
-1. **不注入 GUI 渲染逻辑**（删掉上游的 `DrawContextMixin`）。详见 `upstream-diff.md`。
-   这条同时解决了 1.21.4+ 该 mixin 必然静默失效的问题。
-2. **按版本线出 jar，而不是一个 jar 通吃 1.21.1→26.3**。资源层在 1.21.4 换了整套系统
-   （`overrides` → `items/*.json`），代码层也从“注册谓词”变成“什么都不用做”。
-   强行合一只能靠运行时探测，收益是少一个下载链接，代价是两条线同时不可测。
-3. **不引入 Architectury**。共享部分只有几十行纯数学，多一层抽象只会让 26.x 的升级更难受。
+1. Forge 1.21.1 genuinely has no eating-animation mod. The official Forge port stopped at
+   1.20.1.
+2. Nobody ships one artifact that all three loaders accept, even though this mod's Java
+   surface is tiny enough that it is possible.
 
-## 版本矩阵（要测的）
+## Three decisions
 
-| 线 | Fabric | NeoForge |
-|---|---|---|
-| A | 1.21.1、1.21.3 | 21.1.x、21.3.x |
-| B | 1.21.4、1.21.6、1.21.8、1.21.11 | 同左 |
-| B | 26.1.2、26.3 | 同左 |
+1. **No GUI render injection** (upstream's `DrawContextMixin` is not carried over).
+   See `upstream-diff.md`. This also removes the one piece that would silently break on
+   1.21.4+.
+2. **One jar per version line, not one jar for everything.** The resource layer changes
+   completely at 1.21.4 (`overrides` → `items/*.json`), and the code layer goes from
+   "register predicates" to "do nothing at all". Forcing them together would need runtime
+   version probing, which buys one fewer download link and costs testability on both lines.
+3. **No Architectury.** The shared part is a few dozen lines of arithmetic; another
+   abstraction layer would only make the 26.x upgrade harder.
 
-## 验收（每格）
+## Version matrix to test
 
-- [ ] 吃苹果 / 面包：快捷栏三帧
-- [ ] 物品栏格子里也播动画（2026-11-30 实测：确实会，别按“应保持静态”去判错）
-- [ ] 喝药水：液体颜色正确（`potion` tint）
-- [ ] 数量堆叠、冷却遮罩不打架
-- [ ] 兼容资源包生效（Farmer's Delight 等）
-- [ ] 专用服务器不为客户端类崩溃（两个入口都是 client-only）
+| Line | Fabric | NeoForge | Forge |
+|---|---|---|---|
+| A | 1.21.1, 1.21.3 | 21.1.x | 52.1.x |
+| B | 1.21.4, 1.21.6, 1.21.8, 1.21.11 | same | — |
+| B | 26.1.2, 26.3 | same | — |
+
+## Acceptance, per cell
+
+- [ ] Eating an apple or bread shows three frames on the hotbar
+- [ ] Inventory slots animate too (verified — do not judge this as a bug)
+- [ ] Potion liquid colour is correct (`potion` tint)
+- [ ] Stack counts and cooldown overlay are not disturbed
+- [ ] Bundled compat assets work (Farmer's Delight and friends)
+- [ ] A dedicated server does not crash on client-only classes

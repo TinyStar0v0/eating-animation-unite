@@ -14,12 +14,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 谓词注册。与 NeoForge/Fabric 两条线用的是同一套语义：
- *   eat / drink   = 已用刻数 / 30
- *   eating / drinking = 是否正在用这一格
+ * Predicate registration. Same semantics as the Fabric and NeoForge lines:
+ *   eat / drink       = ticks elapsed / 30
+ *   eating / drinking = is this stack the one currently being used
  *
- * 注意：只有 ≤1.21.3 需要这段代码。1.21.4 起原版自带 using_item / use_duration，
- * 那条线是纯资源包，没有 Java。
+ * Only versions 1.21.3 and older need this code. From 1.21.4 the game provides
+ * using_item and use_duration itself, and that line is a pure resource pack.
  */
 public final class ClientPredicates {
 
@@ -33,7 +33,7 @@ public final class ClientPredicates {
                 register(item, "eating", ClientPredicates::using);
             }
         }
-        // 牛奶桶没有 FOOD 组件，但喝的时候也要动画
+        // Milk buckets have no FOOD component but still need the drinking animation
         register(Items.MILK_BUCKET, "eat", ClientPredicates::eat);
         register(Items.MILK_BUCKET, "eating", ClientPredicates::using);
 
@@ -51,6 +51,7 @@ public final class ClientPredicates {
         }
         int elapsed = entity.getTicksUsingItem();
         if (entity instanceof RemotePlayer) {
+            // Another player's use progress cannot be read directly; upstream folds it by hand
             int duration = Math.max(1, stack.getUseDuration(entity));
             return duration > 16
                     ? ((float) elapsed / (float) duration) % 1.0F

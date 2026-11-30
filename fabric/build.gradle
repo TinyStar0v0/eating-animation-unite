@@ -27,7 +27,7 @@ dependencies {
 
 sourceSets {
     main {
-        // 共享代码直接挂进来，避免一个 build 里塞两个加载器插件
+        // Shared sources are added directly, keeping one loader plugin per build
         java.srcDir file('../common/src/main/java')
         resources.srcDir file('../out/1.21.1/resources')
     }
@@ -45,7 +45,7 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 21
 }
 
-// 冒烟测试用：gradlew runClient
+// Smoke test: gradlew runClient
 loom {
     runs {
         client {

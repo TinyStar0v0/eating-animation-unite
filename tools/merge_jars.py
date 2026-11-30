@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""把 Fabric 产物和 NeoForge 产物合并成一个 universal jar。
+"""Merge the per-loader jars into one universal jar.
 
-前提：两边入口类互不引用——Fabric 只加载 fabric.mod.json 声明的类，
-NeoForge 只加载 @Mod 标注的类。共享类（common）不含任何 MC 类型，字节码一致。
+Precondition: the entrypoint classes of each loader never reference each other. Fabric only
+loads the class named in fabric.mod.json, NeoForge only the @Mod class, Forge likewise. The
+shared common classes contain no Minecraft types, so both bytecode copies behave identically.
 
-用法：
-  python tools/merge_jars.py --fabric fabric/build/libs/xxx.jar \
-                             --neoforge neoforge/build/libs/xxx.jar \
-                             --out dist/EatingAnimation-universal.jar \
+Usage:
+  python tools/merge_jars.py --fabric fabric/build/libs/x.jar \
+                             --neoforge neoforge/build/libs/y.jar \
+                             --forge forge/build/libs/z.jar \
+                             --out dist/EatingAnimation-Unite-universal.jar \
                              --version 2.0.0+1.21.1
 """
 
@@ -30,7 +32,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fabric", required=True)
     ap.add_argument("--neoforge", required=True)
-    ap.add_argument("--forge", help="可选的 Forge 1.21.1 产物（第三个加载器）")
+    ap.add_argument("--forge", help="optional Forge 1.21.1 artifact (third loader)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--version", default="2.0.0+1.21.1")
     args = ap.parse_args()
@@ -41,7 +43,7 @@ def main() -> int:
         jars.append(Path(args.forge))
     for p in jars:
         if not p.is_file():
-            print(f"[error] 找不到 {p}", file=sys.stderr)
+            print(f"[error] missing {p}", file=sys.stderr)
             return 2
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -67,28 +69,32 @@ def main() -> int:
 
         manifest = (
             "Manifest-Version: 1.0\r\n"
-            "Implementation-Title: Eating Animation\r\n"
+            "Implementation-Title: Eating Animation Unite\r\n"
             f"Implementation-Version: {args.version}\r\n"
-            "Created-By: eating-animation-multiloader\r\n\r\n"
+            "Created-By: eating-animation-unite\r\n\r\n"
         )
         dst.writestr("META-INF/MANIFEST.MF", manifest)
 
     size = out.stat().st_size / 1024
-    print(f"合并完成：{out}  ({size:.0f} KB, {written} 个条目)")
+    print(f"merged: {out}  ({size:.0f} KB, {written} entries)")
 
     has_fabric = "fabric.mod.json" in seen
     has_neoforge = "META-INF/neoforge.mods.toml" in seen
-    print(f"  含 fabric.mod.json: {has_fabric}")
-    print(f"  含 neoforge.mods.toml: {has_neoforge}")
+    has_forge = "META-INF/mods.toml" in seen
+    print(f"  fabric.mod.json: {has_fabric}")
+    print(f"  META-INF/neoforge.mods.toml: {has_neoforge}")
+    print(f"  META-INF/mods.toml: {has_forge}")
     if not (has_fabric and has_neoforge):
-        print("[error] 缺一侧的元数据，这个 jar 只有一个加载器能认", file=sys.stderr)
+        print("[error] metadata missing for at least one loader", file=sys.stderr)
         return 1
 
     if conflicts:
-        print(f"\n[warn] {len(conflicts)} 个同名但内容不同的条目（已保留先出现的）：")
+        print(f"\n[warn] {len(conflicts)} path(s) exist in more than one jar with different bytes "
+              f"(first copy kept):")
         for c in conflicts[:20]:
             print("  - " + c)
-        print("  如果是共享类，说明两边编译进了不同字节码，需要查 common 是否引用了 MC 类型。")
+        print("  A shared class here means the copies compiled differently; check whether "
+              "common/ references Minecraft types.")
     return 0
 
 

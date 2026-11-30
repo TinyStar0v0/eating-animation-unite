@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""把 1.21.4+ 资源树打成一个可直接测试的资源包 zip。
+"""Pack the 1.21.4+ asset tree into a resource pack zip that can be tested immediately.
 
-B 线（1.21.4 – 26.3）没有任何 Java 代码，所以不用等 Gradle：把它丢进
-.minecraft/resourcepacks/ 就能开游戏验证动画。
+The 1.21.4+ line has no Java at all, so no Gradle round-trip is needed: drop the zip into
+.minecraft/resourcepacks/ and the animation works.
 
-主 assets/ 与内置兼容包 resourcepacks/supporteatinganimation/assets/ 会合并成一个包，
-同名文件以主 assets 为准。
+The main assets/ tree and the bundled compat pack's assets/ are merged into one pack;
+on a name clash the main tree wins.
 
-用法：
+Usage:
   python tools/pack_resourcepack.py --src out/1.21.4/resources \
                                     --out out/EatingAnimation-Unite-1.21.4plus.zip
 """
@@ -19,8 +19,8 @@ import json
 import zipfile
 from pathlib import Path
 
-PACK_FORMAT = 46          # 1.21.4 的资源包格式
-SUPPORTED_MAX = 999       # 往上放行，覆盖 26.x
+PACK_FORMAT = 46          # resource pack format for 1.21.4
+SUPPORTED_MAX = 999       # keep accepting newer formats, covers 26.x
 
 DESCRIPTION = "§c§lEating Animation Unite §r§7(1.21.4+)"
 
@@ -29,8 +29,10 @@ def asset_roots(src: Path) -> list[Path]:
     roots = []
     if (src / "assets").is_dir():
         roots.append(src / "assets")
-    for pack in sorted((src / "resourcepacks").glob("*/assets")) if (src / "resourcepacks").is_dir() else []:
-        roots.append(pack)
+    pack_dir = src / "resourcepacks"
+    if pack_dir.is_dir():
+        for pack in sorted(pack_dir.glob("*/assets")):
+            roots.append(pack)
     return roots
 
 
@@ -44,7 +46,7 @@ def main() -> int:
     src, out = Path(args.src), Path(args.out)
     roots = asset_roots(src)
     if not roots:
-        print(f"[error] {src} 下没有 assets/")
+        print(f"[error] no assets/ under {src}")
         return 2
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -75,10 +77,10 @@ def main() -> int:
                 count += 1
 
     size = out.stat().st_size / 1024
-    print(f"完成：{out}  ({size:.0f} KB, {count} 个文件, 跳过重名 {skipped} 个)")
+    print(f"done: {out}  ({size:.0f} KB, {count} files, {skipped} duplicates skipped)")
     print(f"pack_format={args.pack_format}, supported_formats=[{args.pack_format}, {SUPPORTED_MAX}]")
-    print("\n测试方式：把这个 zip 放进 .minecraft/resourcepacks/，进游戏启用，")
-    print("然后吃个苹果，看快捷栏图标三帧变化。")
+    print("\nTo test: put the zip in .minecraft/resourcepacks/, enable it, eat an apple")
+    print("and watch the hotbar icon.")
     return 0
 
 

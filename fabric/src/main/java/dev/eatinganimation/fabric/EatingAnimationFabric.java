@@ -14,11 +14,12 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
 /**
- * 1.21.1 版本线的 Fabric 入口。
+ * Fabric entrypoint for the 1.21.1 line.
  *
- * 与上游 1.9.72 的差异只有一处：不注册 DrawContextMixin。
- * 上游那个 mixin 会把 GUI 里的食物模型强制换回基础模型；去掉之后，物品栏/快捷栏
- * 会走原版的 override 解析，动画模型自然生效。详见 docs/upstream-diff.md。
+ * The only difference from upstream 1.9.72 is that DrawContextMixin is not registered.
+ * That mixin forced the base model into GUI slots; without it the GUI goes through vanilla
+ * override resolution and the animated model applies there as well.
+ * See docs/upstream-diff.md.
  */
 public final class EatingAnimationFabric implements ClientModInitializer {
 
@@ -36,6 +37,7 @@ public final class EatingAnimationFabric implements ClientModInitializer {
                 registerEatPredicates(item);
             }
         }
+        // Milk buckets have no FOOD component but still need the drinking animation
         registerEatPredicates(net.minecraft.item.Items.MILK_BUCKET);
         registerDrinkPredicates(net.minecraft.item.Items.POTION);
     }

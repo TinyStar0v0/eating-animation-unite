@@ -46,12 +46,12 @@ sourceSets {
     }
 }
 
-// Forge 侧没有接内置资源包注册 API，直接把兼容包资源并进主资源树。
-// 兼容包只含第三方模组命名空间（farmersdelight / create / botania ...），与主资源不冲突。
+// The Forge build does not register a built-in pack; compat assets are merged into the main tree.
+// The compat pack only contains third-party namespaces (farmersdelight / create / botania ...), no overlap.
 def compatAssets = tasks.register('compatAssets', Copy) {
     into layout.buildDirectory.dir('generated/compat-resources')
     from('../out/1.21.1/resources/resourcepacks/supporteatinganimation/assets') {
-        into 'assets'   // 必须是 assets/<ns>/...，否则会落到 jar 根目录
+        into 'assets'   // must be assets/<ns>/..., otherwise files land at the jar root
     }
 }
 sourceSets.main.resources.srcDir compatAssets
@@ -68,6 +68,6 @@ processResources {
     }
 }
 
-// Forge 1.21+ 运行时使用官方名（不再用 SRG），不需要 reobf。
-// 不关掉的话 FG6 仍会把类改写成 f_xxxxxx_ 形式，进游戏就 NoSuchFieldError。
+// Forge 1.21+ runs on official names (no SRG), so reobfuscation is unnecessary.
+// Left on, FG6 rewrites classes to f_xxxxxx_ form and the game dies with NoSuchFieldError.
 tasks.matching { it.name == 'reobfJar' }.configureEach { enabled = false }
