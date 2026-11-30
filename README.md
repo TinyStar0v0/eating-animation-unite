@@ -7,6 +7,13 @@ Upstream: [Theoness1/EatingAnimation](https://github.com/Theoness1/EatingAnimati
 目标：给 1.21.1 之后的版本提供**一个 jar 同时支持 Fabric 和 NeoForge**，并把上游断成三截的
 支持区间（1.21.3 / 1.21 / 1.21.4+）接成一条连续的线。
 
+## 发布
+
+- 仓库：https://github.com/TinyStar0v0/eating-animation-unite
+- [Releases](https://github.com/TinyStar0v0/eating-animation-unite/releases/tag/v2.0.0%2B1.21.1)：`EatingAnimation-Unite-2.0.0+1.21.1.zip`
+  （内含 1.21.1 三加载器 jar + 1.21.4+ 资源包）
+- 上游 issue：[#81 DrawContextMixin freezes GUI food models — intentional?](https://github.com/Theoness1/EatingAnimation/issues/81)
+
 ## 两条版本线
 
 | 线 | MC 版本 | 渲染方案 | 产物 |
