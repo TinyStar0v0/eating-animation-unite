@@ -1,6 +1,7 @@
 # Eating Animation Unite
 
 One download for every loader, and a continuous version range from **1.21.1 to 26.3**.
+<a href="https://www.curseforge.com/minecraft/mc-mods/eating-animation-unite"><img src="https://cf.way2muchnoise.eu/eating-animation-unite.svg?badge_style=for_the_badge" alt="CurseForge"></a>J
 
 A port and repackaging of [Eating Animation](https://github.com/Theoness1/EatingAnimation) (MIT),
 which originally shipped Fabric-only and split its support across several forks.
