@@ -126,3 +126,5 @@ The 1.21.4+ data-driven asset layout follows
 [Fring-BS/Eating-Animation-Fork](https://github.com/Fring-BS/Eating-Animation-Fork) (MIT).
 Every frame model and texture is taken from upstream unchanged.
 
+夸克盘下载https://pan.quark.cn/s/1150f00d5f12
+
