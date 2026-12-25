@@ -1,3 +1,4 @@
+![](https://github.com/TinyStar0v0/eating-animation-unite/blob/main/637671187828924709_animated.png?raw=true)</a>
 # Eating Animation Unite
 
 One download for every loader, and a continuous version range from **1.21.1 to 26.3**.</a>
