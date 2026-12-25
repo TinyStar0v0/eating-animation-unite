@@ -14,12 +14,6 @@ which originally shipped Fabric-only and split its support across several forks.
 | License | MIT (Copyright 2024 theone_ss) |
 
 ## Two artifacts, not one per version
-
-| Your game | Use this | Loaders |
-|---|---|---|
-| **1.21 – 1.21.3** | `mods/EatingAnimation-Unite-2.0.0+1.21.1-universal.jar` | Fabric · NeoForge · Forge — same file |
-| **1.21.4 – 26.3** | `resourcepacks/EatingAnimation-Unite-1.21.4plus.zip` | none needed, it is a resource pack |
-
 The split is not arbitrary. 1.21.4 is where Mojang replaced item-model overrides with the
 data-driven `assets/<ns>/items/*.json` format, where `using_item` and `use_duration` are
 built into the game. Before that line the animation needs code-registered predicates, so a
