@@ -12,7 +12,14 @@ Reference for the 1.21.4+ data-driven asset layout:
   Fring-BS/Eating Animation Fork (MIT)
   https://github.com/Fring-BS/Eating-Animation-Fork
 
-All code and assets in this repository are distributed under the
-GNU General Public License v3 or later (GPL-3.0-or-later), see LICENSE
-(upstream MIT License permits this; the original MIT attribution above is kept).
-Every frame model and texture is taken from upstream unchanged.
+Farmer's Delight artwork referenced (not bundled):
+  Copyright (c) 2020 vectorwing (MIT)
+  https://github.com/vectorwing/FarmersDelight
+
+All code and assets in this repository are distributed under the MIT
+License, see LICENSE. Upstream MIT attribution above is kept, as MIT
+requires the copyright and permission notice to accompany every copy.
+
+Note on Food+: this pack references foodplusid:* item identifiers only.
+No Food+ asset, structure, recipe or code is redistributed. Food+ itself
+is licensed "All Rights Reserved" by its author.
