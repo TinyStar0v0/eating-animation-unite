@@ -16,7 +16,7 @@
     "homepage": "https://github.com/Theoness1/EatingAnimation",
     "sources": "https://github.com/Theoness1/EatingAnimation"
   },
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "icon": "assets/eatinganimationid/eatinganimationicon.png",
   "environment": "client",
   "entrypoints": {

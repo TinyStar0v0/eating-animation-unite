@@ -1,7 +1,7 @@
 # Project card: Eating Animation Unite
 
 - Upstream: `Theoness1/EatingAnimation` @ `8dc8b78b2d7a73fa1895ca1d6bdb0c10eea5aca3`
-- License: MIT for code and assets (`LICENSE`, header: Copyright 2024 theone_ss)
+- License: GPL-3.0-or-later for code and assets (`LICENSE`; relicensed from upstream MIT, Copyright 2024 theone_ss)
 - Size: 4 Java files upstream, 1 mixin, 939 frame models, 957 textures
 - Goal: continuous support from 1.21.1 onward, one jar per version line covering
   Fabric + NeoForge + Forge

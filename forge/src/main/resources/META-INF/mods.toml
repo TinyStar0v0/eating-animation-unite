@@ -1,6 +1,6 @@
 modLoader = "javafml"
 loaderVersion = "[52,)"
-license = "MIT"
+license = "GPL-3.0-or-later"
 issueTrackerURL = "https://github.com/Theoness1/EatingAnimation/issues"
 
 [[mods]]

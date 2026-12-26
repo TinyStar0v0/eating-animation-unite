@@ -12,7 +12,7 @@ which originally shipped Fabric-only and split its support across several forks.
 | Mod name | Eating Animation Unite |
 | Mod id | `eatinganimationid` (unchanged — configs and saves keep working) |
 | Upstream | `Theoness1/EatingAnimation` @ `8dc8b78b` |
-| License | MIT (Copyright 2024 theone_ss) |
+| License | GPL-3.0-or-later (upstream MIT, Copyright 2024 theone_ss) |
 
 ## Two artifacts, not one per version
 The split is not arbitrary. 1.21.4 is where Mojang replaced item-model overrides with the
